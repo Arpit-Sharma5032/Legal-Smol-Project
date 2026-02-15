@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "legal_smol_injector",
+      "name": "Legal-Smol UI Injector",
+      "description": "Injects the Neural Audit Sidebar into all websites for the Legal-Smol Demo.",
+      "ruleType": "Script",
+      "status": "Active",
+      "pairs": [
+        {
+          "request": {
+            "key": "Host",
+            "operator": "Matches Regex",
+            "value": ".*"
+          },
+          "response": {
+            "type": "code",
+            "value": "// 1. SAFETY CHECK: Only run on the main page\nif (window.top !== window.self) return;\n\n// 2. Create Sidebar\nconst sidebar = document.createElement('div');\nsidebar.innerHTML = `\n  <div style=\"font-family: 'Segoe UI', sans-serif; position: fixed; right: 0; top: 0; width: 350px; height: 100vh; background: #fff; border-left: 1px solid #ddd; z-index: 2147483647; padding: 20px; box-shadow: -10px 0 30px rgba(0,0,0,0.1); display: flex; flex-direction: column;\">\n    <h2 style=\"margin:0; color: #111;\">⚖️ Legal-Smol</h2>\n    <p style=\"color: #666; font-size: 13px; margin-bottom: 20px;\">Live Neural Audit Active 🟢</p>\n    \n    <div id=\"results-area\" style=\"flex-grow: 1; overflow-y: auto;\">\n        <div style=\"padding: 20px; background: #f8f9fa; border-radius: 8px; border: 1px dashed #ccc; text-align: center; color: #666;\">\n           <b>How to use:</b><br>\n           Highlight any text on this page, then click the button below.\n        </div>\n    </div>\n\n    <button id=\"audit-btn\" style=\"margin-top: 20px; padding: 15px; background: #000; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 16px;\">\n      🛡️ AUDIT SELECTION\n    </button>\n  </div>\n`;\ndocument.body.appendChild(sidebar);\n\n// 3. The Real Scan Logic\ndocument.getElementById('audit-btn').onclick = async () => {\n    const resultsArea = document.getElementById('results-area');\n    \n    // GET SELECTED TEXT\n    const selection = window.getSelection().toString();\n    const textToScan = selection || document.body.innerText.substring(0, 500);\n\n    if (textToScan.length < 5) {\n        resultsArea.innerHTML = '<p style=\"color:red;\">⚠️ Please highlight more text.</p>';\n        return;\n    }\n\n    // UPDATED: Text color set to Black (#000)\n    resultsArea.innerHTML = '<p style=\"text-align:center; color: #000; font-weight:bold;\">🧠 Neural Engine Analyzing...</p>';\n\n    try {\n        const response = await fetch('http://localhost:5000/analyze', {\n            method: 'POST',\n            headers: { 'Content-Type': 'application/json' },\n            body: JSON.stringify({ text: textToScan })\n        });\n\n        const data = await response.json();\n\n        // UPDATED: AI Insight text set to Black (#000)\n        resultsArea.innerHTML = `\n            <div style=\"padding: 15px; border-radius: 8px; background-color: ${data.color}20; border-left: 5px solid ${data.color};\">\n                <h2 style=\"color: ${data.color}; margin-top:0;\">${data.risk}</h2>\n                <p style=\"font-size: 14px; line-height: 1.5; color: #000;\"><b>AI Insight:</b> ${data.explanation}</p>\n                <hr style=\"border:0; border-top:1px solid rgba(0,0,0,0.1); margin: 10px 0;\">\n                <p style=\"font-size: 12px; color: #555;\"><b>Flags:</b> ${data.flags.join(', ') || 'None'}</p>\n            </div>\n            <p style=\"margin-top:10px; font-size:11px; color:#aaa;\">Analyzed locally via Legal-Smol 1.1B</p>\n        `;\n\n    } catch (err) {\n        // Fallback for HTTPS blocks\n        resultsArea.innerHTML = `\n            <p style=\"color:red; font-weight:bold;\">❌ Connection Blocked</p>\n            <p style=\"font-size:12px; color:#000;\">Browser blocked Localhost.</p>\n            <button style=\"width:100%; padding:5px; margin-top:10px;\" onclick=\"alert('Click Shield Icon -> Site Settings -> Insecure Content -> Allow')\">\n                How to Fix?\n            </button>\n        `;\n    }\n};"
+          }
+        }
+      ]
+    },
+    {
+      "id": "legal_smol_mock",
+      "name": "Legal-Smol Backend Mock",
+      "description": "Mocks the AI API response for offline debugging and UI testing.",
+      "ruleType": "ModifyResponse",
+      "status": "Inactive",
+      "pairs": [
+        {
+          "request": {
+            "key": "Url",
+            "operator": "Contains",
+            "value": "api.legal-smol.internal/v1/audit"
+          },
+          "response": {
+            "statusCode": 200,
+            "body": "{\n  \"risk\": \"HIGH RISK\",\n  \"color\": \"#d32f2f\",\n  \"explanation\": \"This is a MOCKED response for testing UI states. The actual AI model is offline.\",\n  \"flags\": [\"Mocking Active\", \"Debug Mode\"]\n}",
+            "headers": {
+              "Content-Type": "application/json"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
